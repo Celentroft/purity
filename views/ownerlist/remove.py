@@ -44,7 +44,7 @@ class ownerRemoveButton(Button):
             if member:
                 if member in ownerlist:
                     ownerlist.remove(member)
-                    json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+                    save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
                     await message.delete()
                     formatted = [f'<@{memberId}> `{memberId}`' for memberId in ownerlist]
                     embed = embedBuilder(

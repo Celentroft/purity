@@ -3,7 +3,7 @@ from discord.ext import commands
 from functions.functions import *
 from core.embedBuilder import embedBuilder
 from discord import app_commands
-from views.captchaView.verify import startVerify
+from core.persistent import CaptchaButton
 
 class captchaConfig(commands.Cog):
     def __init__(self, bot):
@@ -20,7 +20,7 @@ class captchaConfig(commands.Cog):
             footer=footer()
         )
         view = discord.ui.View(timeout=None)
-        view.add_item(startVerify(self.bot, role))
+        view.add_item(CaptchaButton(role.id))
         await channel.send(embed=embed, view=view)
         return await interaction.response.send_message(f"L'embed de captcha à été envoyé dans {channel.mention}", ephemeral=True)
     

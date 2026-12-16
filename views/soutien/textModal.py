@@ -42,7 +42,7 @@ class textSoutienModal(Modal):
         guildJSON = load_json_file(f"./configs/{interaction.guild.id}.json")
         guildJSON['soutien']['needed'] = self.children[0].value
         guildJSON['soutien']['role'] = roleId
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         embed = embedBuilder(
             title="`🛠️`・Panel soutien",
             color=embed_color(),

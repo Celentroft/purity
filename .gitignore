@@ -1,0 +1,16 @@
+# Secrets et données runtime (ne jamais committer)
+config.json
+configs/*.json
+backups/*.json
+logs/*.log
+!**/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Outils locaux
+utils/
+data/*.json

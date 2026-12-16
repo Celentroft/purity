@@ -17,8 +17,8 @@ class guildRoleUpdateAntiraid(commands.Cog):
                 if entry.target.id == before.id:
                     if entry.user.id == self.bot.user.id:
                         return
-                    if await check_id_perms(entry.user, entry.user.guild, 2): return
-                    try: await entry.user.ban(reason="Antiraid: Role Modifié")
+                    if await check_id_perms(entry.user, entry.guild, 2): return
+                    try: await entry.guild.ban(entry.user, reason="Antiraid: Role Modifié")
                     except Exception: pass
                     try:
                         await after.edit(

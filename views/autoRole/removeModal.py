@@ -43,7 +43,7 @@ class autoRoleRemoveModal(Modal):
             )
 
         roleList.remove(roleId)
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         rolesList: list[str] = [f"<@&{roleId}>`{roleId}`" for roleId in guildJSON['configuration']['autorole']]
         embed: embedBuilder = embedBuilder(
             title="`✨`・Liste des roles ajoutés a l'arrivée",

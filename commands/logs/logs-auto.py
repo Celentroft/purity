@@ -27,7 +27,7 @@ class logsAuto(commands.Cog):
             guildJSON['logs'][name]["alive"] = True
             guildJSON["logs"][name]['channel'] = channel.id
 
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
 
         embed = embedBuilder(
             title=f"`📂`・{lang('logs.autoTitle')}",

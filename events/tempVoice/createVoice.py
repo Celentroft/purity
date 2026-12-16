@@ -3,12 +3,7 @@ import discord
 from discord.ext import commands
 from functions.functions import *
 from core.embedBuilder import embedBuilder
-from views.tempVoc.lock import lockTempVoice
-from views.tempVoc.unlock import unlockTempVoice
-from views.tempVoc.hide import hideTempVoice
-from views.tempVoc.unhide import unhideTempVoice
-from views.tempVoc.name import nameTempVoice
-from views.tempVoc.delete import deleteTempVoice
+from core.persistent import TempVoiceButton
 
 class createVoice(commands.Cog):
     def __init__(self, bot: commands.Cog) -> None:
@@ -32,19 +27,13 @@ class createVoice(commands.Cog):
                                 color=embed_color(),
                                 footer=footer()
                             )
-                            view = discord.ui.View(timeout=None)
-                            view.add_item(nameTempVoice(member.id, toMoveChannel))
-                            view.add_item(lockTempVoice(member.id, toMoveChannel))
-                            view.add_item(unlockTempVoice(member.id, toMoveChannel))
-                            view.add_item(hideTempVoice(member.id, toMoveChannel))
-                            view.add_item(unhideTempVoice(member.id, toMoveChannel))
-                            view.add_item(deleteTempVoice(member.id, toMoveChannel))
+                            view = TempVoiceButton.panel(member.id)
 
                             await toMoveChannel.send(embed=embed, view=view, content=member.mention)
                             await member.move_to(toMoveChannel)
                             activeList = guildJSON['configuration']['tempvoices']['active']
                             activeList.append(toMoveChannel.id)
-                            json.dump(guildJSON, open(f'./configs/{member.guild.id}.json', 'w'), indent=4)
+                            save_json(f'./configs/{member.guild.id}.json', guildJSON)
                             
                         except Exception as e: return print(e)
 

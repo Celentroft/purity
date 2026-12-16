@@ -34,7 +34,7 @@ class autoReactSelect(Select):
             return await unauthorized(interaction)
             
         del self.config['configuration']['autoreact'][self.values[0]]
-        json.dump(self.config, open(f'./configs/{interaction.guild.id}.json', 'w'), indent=4)
+        save_json(f'./configs/{interaction.guild.id}.json', self.config)
         config2 = load_json_file(f"./configs/{self.guild.id}.json")
         
         view = None

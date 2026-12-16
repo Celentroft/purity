@@ -24,7 +24,7 @@ class greetMeassageConfig(commands.Cog):
         if alive:
             return await interaction.response.send_modal(greetMessageModal())
         else:
-            json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+            save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
             embed = embedBuilder(
                 title="`🌍`・Message d'arrivée",
                 description=f"*Le message a l'arrivée a été correctement désactivé*",

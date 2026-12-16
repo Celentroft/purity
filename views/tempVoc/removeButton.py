@@ -40,7 +40,7 @@ class removeButtonTempVoice(Button):
                 print(element)
                 if int(element) == channel.id:
                     del guildJSON['configuration']['tempvoices']['configs'][str(channel.id)]
-                    json.dump(guildJSON, open(f'./configs/{interaction.guild.id}.json', 'w'), indent=4)
+                    save_json(f'./configs/{interaction.guild.id}.json', guildJSON)
                     tempvoiceConfigs = guildJSON['configuration']['tempvoices']['configs']
                     voiceList = [
                         f'> `🪄`・**Channel:** <#{element}>\n'

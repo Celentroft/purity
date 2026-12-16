@@ -27,7 +27,7 @@ class AntiraidSelect(Select):
             current = current[key]  
         last_key = keys[-1]
         current[last_key] = not current[last_key]
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         antiraid = guildJSON["antiraid"]
         embed: embedBuilder = embedBuilder(
             title="`🛡️`・Antiraid",

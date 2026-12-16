@@ -34,7 +34,7 @@ class enableButtonLogs(Button):
             guildJSON['logs'][self.json]['alive'] = True
             guildJSON['logs'][self.json]['channel'] = channel.id
 
-            json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+            save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
             modsLogs = guildJSON['logs']['modlogs']
             msgLogs = guildJSON['logs']['msglogs']
             raidlogs = guildJSON['logs']['raidlogs']

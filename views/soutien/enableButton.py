@@ -19,5 +19,5 @@ class enableSoutienButton(Button):
         
         guildJSON = load_json_file(f"./configs/{interaction.guild.id}.json")
         guildJSON['soutien']['active'] = True
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         await interaction.response.send_modal(textSoutienModal(self.userId))

@@ -24,7 +24,7 @@ class autoRole(commands.Cog):
         for role in depractatedRoles:
             roleList.remove(role)        
 
-        json.dump(guildJSON, open(f'./configs/{member.guild.id}.json', 'w'), indent=4)
+        save_json(f'./configs/{member.guild.id}.json', guildJSON)
 
 
 async def setup(bot: commands.Bot) -> None:
