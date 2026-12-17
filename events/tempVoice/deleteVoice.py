@@ -15,7 +15,7 @@ class deleteVoice(commands.Cog):
                     await before.channel.delete(reason="Tempvoice ended")
                     activeList = guildJSON['configuration']['tempvoices']['active']
                     activeList.remove(before.channel.id)
-                    json.dump(guildJSON, open(f'./configs/{member.guild.id}.json', 'w'), indent=4)
+                    save_json(f'./configs/{member.guild.id}.json', guildJSON)
                 except Exception: return
 
 async def setup(bot: commands.Bot) -> None:

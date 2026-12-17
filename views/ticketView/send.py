@@ -1,7 +1,7 @@
 import discord
 from discord.ui import Button, View
 from functions.functions import * 
-from views.ticketView.ticketSelectButton import ticketSelectButton
+from core.persistent import TicketSelect
 
 class sendButtonTicket(Button):
     def __init__(self, bot, userId, optionsList, channel, category):
@@ -26,6 +26,6 @@ class sendButtonTicket(Button):
                 embed.remove_field(i)
 
         view = discord.ui.View(timeout=None)
-        view.add_item(ticketSelectButton(self.bot, self.userId, self.category, self.optionsList))
+        view.add_item(TicketSelect.from_options_list(self.category.id, self.optionsList))
         await self.channel.send(embed=embed, view=view)
         await interaction.response.send_message(f"Le panel de ticket a bien été envoyé dans le salon {self.channel.mention}", ephemeral=True)

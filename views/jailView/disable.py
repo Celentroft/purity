@@ -21,7 +21,7 @@ class disableButtonJail(Button):
         
         guildJSON = load_json_file(f'./configs/{interaction.guild.id}.json')
         guildJSON['jail']['active'] = False
-        json.dump(guildJSON, open(f'./configs/{interaction.guild.id}.json', 'w', encoding='utf-8'), indent=4)
+        save_json(f'./configs/{interaction.guild.id}.json', guildJSON)
         embed = embedBuilder(
             title=f"`🔨`・Jail",
             color=embed_color(),

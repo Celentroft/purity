@@ -48,7 +48,7 @@ class removeButtonOnlypic(Button):
                 )
             
             piclist.remove(channelId)
-            json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+            save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
             onlypicList = [f"<#{channelId}> `{channelId}`" for channelId in guildJSON['onlypic']]
 
             embed = embedBuilder(

@@ -1,27 +1,90 @@
 import io
+import os
+import re
+import copy
 import json
 import random
+import logging
 import discord
 from typing import Dict, Any
 from datetime import datetime
+from logging.handlers import RotatingFileHandler
 from core.embedBuilder import embedBuilder
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
+# ---------------------------------------------------------------------------
+# Stockage JSON : lecture mise en cache (par mtime) + écriture atomique
+# ---------------------------------------------------------------------------
+_jsonCache: Dict[str, tuple] = {}
+_GUILD_CONFIG_RE = re.compile(r"configs[\\/](\d+)\.json$")
+
+
+def _read_cached(filePath: str) -> Any:
+    mtime = os.path.getmtime(filePath)
+    cached = _jsonCache.get(filePath)
+    if cached is None or cached[0] != mtime:
+        with open(filePath, 'r', encoding='utf-8') as f:
+            cached = (mtime, json.load(f))
+        _jsonCache[filePath] = cached
+    return copy.deepcopy(cached[1])
+
+
+def save_json(filePath: str, data: Any) -> None:
+    """Écrit le fichier de façon atomique (pas de JSON corrompu en cas de crash ou d'events simultanés)."""
+    directory = os.path.dirname(filePath) or "."
+    os.makedirs(directory, exist_ok=True)
+    tmpPath = f"{filePath}.tmp"
+    with open(tmpPath, 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
+    os.replace(tmpPath, filePath)
+    _jsonCache.pop(filePath, None)
+
+
+def _merge_defaults(target: Dict[str, Any], defaults: Dict[str, Any]) -> bool:
+    changed = False
+    for key, value in defaults.items():
+        if key not in target:
+            target[key] = copy.deepcopy(value)
+            changed = True
+        elif isinstance(value, dict) and isinstance(target[key], dict) and value:
+            changed = _merge_defaults(target[key], value) or changed
+    return changed
+
+
+def ensure_guild_config(guildId: int) -> Dict[str, Any]:
+    """Crée la config du serveur si elle manque et ajoute les clés ajoutées depuis (migrations)."""
+    from models.configuration import configuration
+    filePath = f"./configs/{guildId}.json"
+    if not os.path.exists(filePath):
+        data = copy.deepcopy(configuration)
+        save_json(filePath, data)
+        return data
+    data = _read_cached(filePath)
+    if _merge_defaults(data, configuration):
+        save_json(filePath, data)
+    return data
+
+
+def guild_config(guildId: int) -> Dict[str, Any]:
+    return load_json_file(f"./configs/{guildId}.json")
+
+
 def load_json() -> Dict[str, Any]:
-    config: Dict[str, Any] = json.load(open("config.json", 'r'))
-    return config
+    return _read_cached("config.json")
 
 def embed_color() -> int:
     config: Dict[str, Any] = load_json()
     return int(config['color'], 16)
 
 def footer() -> str:
-    now: str = datetime.now().strftime('%H:%M:%S')
-    return f"[{now}] - Purity Beta"
+    # L'heure est affichée par Discord via le timestamp de l'embed (heure locale de chaque membre)
+    return "Purity"
 
 def load_json_file(filePath: str) -> Dict[str, Any]:
-    file: Dict[str, Any] = json.load(open(filePath, 'r'))
-    return file
+    match = _GUILD_CONFIG_RE.search(filePath)
+    if match and not os.path.exists(filePath):
+        return ensure_guild_config(int(match.group(1)))
+    return _read_cached(filePath)
 
 async def unauthorized(interaction: discord.Interaction) -> None:
     embed: embedBuilder = embedBuilder(
@@ -34,7 +97,10 @@ async def unauthorized(interaction: discord.Interaction) -> None:
 
 async def check_perms(interaction: discord.Interaction, number: int) -> bool:
     config: Dict[str, Any] = load_json()
-    guildConfig: Dict[str, Any] = json.load(open(f"./configs/{interaction.guild.id}.json", 'r'))
+    if interaction.guild is None:
+        await unauthorized(interaction)
+        return False
+    guildConfig: Dict[str, Any] = guild_config(interaction.guild.id)
     interactionUser: int = interaction.user.id
     isOwner: bool = interactionUser in guildConfig['ownerlist']
     isWhitelist: bool = interactionUser in guildConfig['whitelist']
@@ -57,19 +123,24 @@ async def check_perms(interaction: discord.Interaction, number: int) -> bool:
         else:
             return True
 
+_LOG_TYPES = {1: "COMMAND", 2: "EVENT", 3: "VIEWS", 4: "ERROR"}
+
+
+def get_logger() -> logging.Logger:
+    logger = logging.getLogger("purity")
+    if not logger.handlers:
+        os.makedirs("./logs", exist_ok=True)
+        handler = RotatingFileHandler("./logs/logs.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("[%(asctime)s] [%(levelname)s] %(message)s", "%Y-%m-%d %H:%M:%S"))
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+    return logger
+
+
 async def logs(content: str, logsTypes: int, interaction: discord.Interaction = None) -> None:
-    now: str = datetime.now().strftime('%H:%M:%S')
-    with open("./logs/logs.log", "+a") as f:
-        if logsTypes == 1:
-            f.write(f"[LOGS] - [{now}] - [COMMAND] - [{interaction.user.name}] - [{interaction.user.id}] - {content} ")
-        if logsTypes == 2 and interaction == None:
-            f.write(f"[LOGS] - [{now}] -  [EVENT]  - [] - [] - {content} ")
-        if logsTypes == 3:
-            f.write(f"[LOGS] - [{now}] -  [VIEWS]  - [{interaction.user.name}] - [{interaction.user.id}] - {content} ")
-        if logsTypes == 4:
-            f.write(f"[LOGS] - [{now}] -  [ERROR]  - [{interaction.user.name}] - [{interaction.user.id}] - {content} ")
-        f.write("\n")
-        f.close()
+    who = f"[{interaction.user.name}] [{interaction.user.id}] " if interaction else ""
+    level = logging.ERROR if logsTypes == 4 else logging.INFO
+    get_logger().log(level, f"[{_LOG_TYPES.get(logsTypes, 'LOG')}] {who}- {content}")
 
 def time_now(choice: bool = None) -> str:
     if choice == None:
@@ -82,7 +153,7 @@ def time_now(choice: bool = None) -> str:
             return f"{nowYear} à {nowHour}"
 
 async def check_if_logs(guild: discord.Guild, logsType: str) -> (discord.abc.GuildChannel | None):
-    guildJSON: Dict[str, Any] = json.load(open(f"./configs/{guild.id}.json", 'r'))
+    guildJSON: Dict[str, Any] = guild_config(guild.id)
     logsConfig: Any = guildJSON['logs'][logsType]
     if logsConfig['alive'] == True:
         if logsConfig['channel'] != None:
@@ -126,7 +197,7 @@ async def err_embed(interaction: discord.Interaction, title: str, description: s
 
 async def check_id_perms(member: discord.Member | discord.User, guild: discord.Guild, number: int) -> bool:
     config: Dict[str, Any] = load_json()
-    guildConfig: Dict[str, Any] = json.load(open(f"./configs/{guild.id}.json", 'r'))
+    guildConfig: Dict[str, Any] = guild_config(guild.id)
     memberId: int = member.id
     isOwner: bool = memberId in guildConfig['ownerlist']
     isWhitelist: bool = memberId in guildConfig['whitelist']
@@ -149,9 +220,8 @@ async def check_id_perms(member: discord.Member | discord.User, guild: discord.G
 
 def lang(element: str) -> str:
     config = load_json()
-    with open(f"./lang/{config['lang']}", 'r', encoding="utf-8") as f:
-        langfile = json.load(f)
-    return langfile[element]
+    langfile = _read_cached(f"./lang/{config['lang']}")
+    return langfile.get(element, element)
 
 
 def gen_captcha(code):

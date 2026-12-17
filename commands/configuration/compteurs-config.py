@@ -57,7 +57,7 @@ class compteurPanel(commands.Cog):
             "role": None if role == None else role.id
         }
         guildJSON['compteurs'][str(countChannel.id)] = payload
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         embed = embedBuilder(
             title="`🧾`・Compteur configuré",
             description=f"*Le salon {countChannel.mention} à bien été crée.*",

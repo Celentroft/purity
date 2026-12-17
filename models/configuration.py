@@ -97,10 +97,19 @@ configuration = {
         "message": {
             "timeout": 1000,
             "active": False,
+            "limit": 6,
+            "interval": 5,
+            "duration": 300
         },
         "mentions": {
             "timeout": 1000,
-            "active": False
+            "active": False,
+            "limit": 5,
+            "duration": 600
         }
+    },
+    "lockurl": {
+        "active": False,
+        "code": None
     }
 }

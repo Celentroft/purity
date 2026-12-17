@@ -42,7 +42,7 @@ class channelUpdate(commands.Cog):
 
             for element in toDeleteList:
                 del guildJSON['compteurs'][element]
-                json.dump(guildJSON, open(f'./configs/{guild.id}.json', 'w'), indent=4)
+                save_json(f'./configs/{guild.id}.json', guildJSON)
                     
 
 async def setup(bot):

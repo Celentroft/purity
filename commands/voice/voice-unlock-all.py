@@ -21,7 +21,7 @@ class voiceUnlockAll(commands.Cog):
             else:
                 lockedList.remove(channel.id)
                 
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         embed: embedBuilder = embedBuilder(
             title="`🔇`・Tout les salons sont unlock",
             description=f"*`{len(interaction.guild.voice_channels)}` salon vocaux on été unlock.*",

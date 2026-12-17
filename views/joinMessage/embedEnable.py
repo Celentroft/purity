@@ -25,7 +25,7 @@ class EmbedEnableButton(Button):
 
         guildJSON = load_json_file(f"./configs/{interaction.guild.id}.json")
         guildJSON['greeting']['type'] = "embed"
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         greeting = guildJSON["greeting"]
         embed = embedBuilder(
             title="`🖖`・Message de bienvenue",

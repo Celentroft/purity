@@ -33,7 +33,7 @@ class badwordAddModal(Modal):
                 description=f"Le mot `{mot}` est déja présent dans la liste des badwords."
             )
         badwordsList.append(mot)
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         badwords = ", ".join(guildJSON['badwords'])
         embed: embedBuilder = embedBuilder(
             title="`🧪`・Badwords",

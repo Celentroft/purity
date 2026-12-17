@@ -17,8 +17,8 @@ class roleUpAntiraid(commands.Cog):
             if newRole:
                 async for entry in before.guild.audit_logs(limit=1, action=discord.AuditLogAction.member_role_update):
                     if entry.target.id == after.id:
-                        if await check_id_perms(entry.user, entry.user.guild, 2): return
-                        try: await entry.user.ban(reason="Antiraid: Rank Up")
+                        if await check_id_perms(entry.user, entry.guild, 2): return
+                        try: await entry.guild.ban(entry.user, reason="Antiraid: Rank Up")
                         except Exception: pass
                         try: await after.remove_roles(newRole)
                         except: return

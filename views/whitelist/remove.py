@@ -44,7 +44,7 @@ class whitelistRemoveButton(Button):
             if member:
                 if member in whitelist:
                     whitelist.remove(member)
-                    json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+                    save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
                     await message.delete()
                     formatted = [f'<@{memberId}> `{memberId}`' for memberId in whitelist]
                     embed = embedBuilder(

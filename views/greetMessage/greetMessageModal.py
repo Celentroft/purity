@@ -21,5 +21,5 @@ class greetMessageModal(Modal):
         guildJSON = load_json_file(f"./configs/{interaction.guild.id}.json")
         guildJSON['greetmsg']["content"] = self.children[0].value
         guildJSON['greetmsg']['alive'] = True
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         await interaction.response.send_message("Le message a l'arrivée a été configuré avec succès", ephemeral=True)

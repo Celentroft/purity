@@ -1,9 +1,9 @@
 {
-    "token": "token",
-    "color": "color",
+    "token": "TON_TOKEN_DE_BOT_ICI",
+    "color": "dda0dd",
     "buyer": [],
     "blacklist": [],
-    "guildjoin": true, 
+    "guildjoin": true,
     "lang": "fr.json",
     "apichannel": null
 }

@@ -1,96 +1,119 @@
+import os
 import time
 import random
-import asyncio
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 from discord import app_commands
-from datetime import timedelta, datetime
 from functions.functions import *
 from core.embedBuilder import embedBuilder
 
+GIVEAWAYS_PATH = "./data/giveaways.json"
+UNITS = {"sec": 1, "min": 60, "hour": 3600, "day": 86400, "week": 604800}
+
+
+def load_giveaways() -> dict:
+    if not os.path.exists(GIVEAWAYS_PATH):
+        return {}
+    return load_json_file(GIVEAWAYS_PATH)
+
+
+async def draw_winners(bot: commands.Bot, message: discord.Message, count: int) -> list:
+    reaction = discord.utils.get(message.reactions, emoji="🎉")
+    if reaction is None:
+        return []
+    participants = [user async for user in reaction.users() if not user.bot]
+    return random.sample(participants, min(count, len(participants)))
+
+
 class gstart(commands.Cog):
+    """Giveaways sauvegardés sur disque : ils survivent aux redémarrages du bot."""
+
     def __init__(self, bot):
         self.bot: commands.Bot = bot
+        self.checkGiveaways.start()
 
-    @app_commands.command(name="giveaway-start", description="Commencer la configuration d'un giveaway")
+    def cog_unload(self):
+        self.checkGiveaways.cancel()
+
+    @app_commands.command(name="giveaway-start", description="Lancer un giveaway")
+    @app_commands.describe(gain="Ce qui est à gagner", temps="Durée", unit="Unité de la durée", gagnants="Nombre de gagnants", by="Offert par", condition="Condition de participation")
     @app_commands.choices(
         unit=[
             app_commands.Choice(name="secondes", value="sec"),
             app_commands.Choice(name="minutes", value="min"),
-            app_commands.Choice(name="heure", value="hour"),
+            app_commands.Choice(name="heures", value="hour"),
             app_commands.Choice(name="jours", value="day"),
-            app_commands.Choice(name="semaine", value="week")
+            app_commands.Choice(name="semaines", value="week")
         ]
     )
-    async def gstar(self, interaction: discord.Interaction, gain: str, temps: int, unit: str, gagnants: int, by: discord.Member = None, condition: str = None):
-        await interaction.response.defer()
-        timeToAdd = None
-        toWait = 0
-        now = datetime.now()
-        if unit == "sec":
-            timeToAdd = now + timedelta(seconds=temps)
-            toWait = temps 
-        elif unit == "min":
-            timeToAdd = now + timedelta(minutes=temps)
-            toWait = temps * 60
-        elif unit == "hour":
-            timeToAdd = now + timedelta(hours=temps)
-            toWait = temps * 60 * 60
-        elif unit == "day":
-            timeToAdd = now + timedelta(days=temps)
-            toWait = temps * 60 * 60 * 24
-        elif unit == "week":
-            toWait = temps * 60 * 60 * 24 * 7
-            timeToAdd = now + timedelta(weeks=temps)
+    async def gstar(self, interaction: discord.Interaction, gain: str, temps: app_commands.Range[int, 1, 10000], unit: str, gagnants: app_commands.Range[int, 1, 50], by: discord.Member = None, condition: str = None):
+        if not await check_perms(interaction, 2): return
+        endAt = int(time.time()) + temps * UNITS[unit]
+        if endAt - time.time() > 60 * 86400:
+            return await err_embed(interaction, "Durée trop longue", "Un giveaway ne peut pas durer plus de 60 jours.")
 
-        timestamp  = round(timeToAdd.timestamp())
-        
+        await interaction.response.defer()
         embed = embedBuilder(
             title=f"`🎉`・{gain}",
-            description=f"*Se termine:* <t:{timestamp}:F>\n*Temps restant:* <t:{timestamp}:R>\n*Nombre de gagnants:* `{gagnants}`",
+            description=f"*Réagis avec 🎉 pour participer !*\n\n> **Fin :** <t:{endAt}:F> (<t:{endAt}:R>)\n> **Gagnants :** `{gagnants}`",
             color=embed_color(),
             footer=footer()
         )
         if by:
-            embed.add_field(
-                name=f"`🥏`・Par",
-                value=f"{by.mention}",
-                inline=False
-            )
+            embed.add_field(name="`🥏`・Offert par", value=by.mention, inline=True)
         if condition:
-            embed.add_field(
-                name="`🪄`・Condition",
-                value=f"*{condition}*",
-                inline=False
-            )
-        message: discord.Message = await interaction.followup.send(embed=embed)
+            embed.add_field(name="`🪄`・Condition", value=f"*{condition}*", inline=True)
+        message: discord.Message = await interaction.followup.send(embed=embed, wait=True)
         await message.add_reaction('🎉')
-        await asyncio.sleep(toWait)
-        message = await message.channel.fetch_message(message.id)
-        users = 0
-        for reaction in message.reactions:
-            if reaction.emoji == '🎉':
-                users = [user async for user in reaction.users() if user.id != self.bot.user.id]
 
-        if len(users) < gagnants:
-            return await err_embed(
-                interaction,
-                title="Participants insufisants",
-                description="Il n'y a pas assez de participants au giveaway",
-                ephemeral=False
-            )
-        
-        winners = []
-        for _ in range(gagnants):
-            user = random.choice(users)
-            winners.append(user)
-            users.remove(user)
+        giveaways = load_giveaways()
+        giveaways[str(message.id)] = {
+            "guild": interaction.guild.id,
+            "channel": message.channel.id,
+            "endAt": endAt,
+            "winners": gagnants,
+            "gain": gain,
+            "ended": False
+        }
+        save_json(GIVEAWAYS_PATH, giveaways)
 
-        if gagnants == 1:
-            winner = winners[0]
-            return await message.channel.send(f"Le gagnant est {winner.mention} ! Il remporte donc ***{gain}***")
-        else:
-            return await message.channel.send(f"Les gagnants sont {','.join(winner.mention for winner in winners)} ! Ils remportent donc ***{gain}***")
+    @tasks.loop(seconds=15)
+    async def checkGiveaways(self):
+        giveaways = load_giveaways()
+        now = time.time()
+        changed = False
+        for messageId, data in giveaways.items():
+            if data["ended"] or data["endAt"] > now:
+                continue
+            data["ended"] = True
+            changed = True
+            channel = self.bot.get_channel(data["channel"])
+            if channel is None:
+                continue
+            try:
+                message = await channel.fetch_message(int(messageId))
+            except discord.HTTPException:
+                continue
+            winners = await draw_winners(self.bot, message, data["winners"])
+            if not winners:
+                await message.reply("😕 Personne n'a participé au giveaway, aucun gagnant.")
+                continue
+            mentions = ", ".join(winner.mention for winner in winners)
+            await message.reply(f"🎉 Félicitations {mentions} ! Vous remportez **{data['gain']}**.")
+            embed = message.embeds[0] if message.embeds else None
+            if embed:
+                embed.description = f"*Giveaway terminé.*\n\n> **Gagnant(s) :** {mentions}"
+                try: await message.edit(embed=embed)
+                except discord.HTTPException: pass
+        if changed:
+            # On ne garde que les giveaways terminés depuis moins de 7 jours (pour le reroll)
+            giveaways = {k: v for k, v in giveaways.items() if not v["ended"] or v["endAt"] > now - 7 * 86400}
+            save_json(GIVEAWAYS_PATH, giveaways)
+
+    @checkGiveaways.before_loop
+    async def beforeCheck(self):
+        await self.bot.wait_until_ready()
+
 
 async def setup(bot):
     await bot.add_cog(gstart(bot))

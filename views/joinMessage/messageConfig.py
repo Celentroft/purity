@@ -39,7 +39,7 @@ class MessageConfig(Button):
             message = await self.bot.wait_for("message", check=lambda m: m.author == interaction.user and m.channel == interaction.channel, timeout=30)
             guildJSON = load_json_file(f"configs/{interaction.guild.id}.json")
             guildJSON['greeting']['message'] = message.content
-            json.dump(guildJSON, open(f"configs/{interaction.guild.id}.json", "w"), indent=4)
+            save_json(f"configs/{interaction.guild.id}.json", guildJSON)
             await interaction.followup.send("Message d'arrivée configuré avec succès", ephemeral=True)
             await message.delete()
 

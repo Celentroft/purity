@@ -79,7 +79,7 @@ class backupCreate(commands.Cog):
                 categoryPls[channel.name] = channelPL
             plCategories[category.name] = categoryPls
         backupJSON['categories'] = plCategories
-        json.dump(backupJSON, open(f"./backups/{name}.json", 'w'), indent=4)
+        save_json(f"./backups/{name}.json", backupJSON)
         embed = embedBuilder(
             title="`✅`・Backup crée",
             description=f"*La backup `{name}` à été créé et enregistrée avec succès.*",

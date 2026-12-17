@@ -15,11 +15,11 @@ class guildChannelCreateAntiraid(commands.Cog):
                 if entry.target.id == channel.id:
                     if entry.user.id == self.bot.user.id:
                         return
-                    if await check_id_perms(entry.user, entry.user.guild, 2): return
+                    if await check_id_perms(entry.user, entry.guild, 2): return
 
                     try:
                         await channel.delete(reason="Antiraid: Salon Créé")
-                        await entry.user.ban(reason="Antiraid: Salon Créé")
+                        await entry.guild.ban(entry.user, reason="Antiraid: Salon Créé")
                     except Exception: return
                     break
 

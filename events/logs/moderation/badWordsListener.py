@@ -13,7 +13,7 @@ class badWordsListener(commands.Cog):
             return
         if not isinstance(message, discord.Message):
             return
-        badwordsJSON = json.load(open(f'./configs/{message.guild.id}.json', 'r'))
+        badwordsJSON = load_json_file(f'./configs/{message.guild.id}.json')
         badwordsList = badwordsJSON['badwords']
         if badwordsList == []:
             return

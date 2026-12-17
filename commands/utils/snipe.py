@@ -40,6 +40,7 @@ class snipeDelete(commands.Cog):
         ]
     )
     async def snipe(self, interaction: discord.Interaction, action: str, channel: discord.TextChannel = None):
+        if not await check_perms(interaction, 1): return
         channel = interaction.channel if channel == None else channel
         if channel.id in self.sniped[action]:
             if action == "delete":

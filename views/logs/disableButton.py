@@ -24,7 +24,7 @@ class disableButtonLogs(Button):
         guildJSON = load_json_file(f"./configs/{interaction.guild.id}.json")
 
         guildJSON['logs'][self.json]['alive'] = False
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         modsLogs = guildJSON['logs']['modlogs']
         msgLogs = guildJSON['logs']['msglogs']
         raidlogs = guildJSON['logs']['raidlogs']

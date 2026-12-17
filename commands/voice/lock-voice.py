@@ -23,7 +23,7 @@ class lockVoice(commands.Cog):
             )
         
         lockeds.append(channel.id)
-        json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+        save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
         embed: embedBuilder = embedBuilder(
             title="`🔒`・Salon lock",
             description=f"*Le salon {channel.mention} est maintenant bloqué*",

@@ -35,7 +35,7 @@ class whitelistAddButton(Button):
                     if member.id not in whitelist:
                         whitelist.append(member.id)
 
-                json.dump(guildJSON, open(f"./configs/{interaction.guild.id}.json", 'w'), indent=4)
+                save_json(f"./configs/{interaction.guild.id}.json", guildJSON)
                 await message.delete()
                 formatted = [f'<@{memberId}> `{memberId}`' for memberId in whitelist]
                 embed = embedBuilder(
